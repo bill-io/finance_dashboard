@@ -1,0 +1,48 @@
+#version: '3.8'
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: finance
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    networks:
+      - finance-net
+
+  backend:
+    build: ./backend
+    command: sh -c "python src/manage.py migrate && python src/manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - ./backend/src:/app/src
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgres://postgres:postgres@db:5432/finance
+      - NORDIGEN_SECRET_ID=your_secret_id_here
+      - NORDIGEN_SECRET_KEY=your_secret_key_here
+      - SECRET_KEY=changeme
+    depends_on:
+      - db
+    networks:
+      - finance-net
+
+  frontend:
+    build: ./frontend
+    command: yarn start
+    volumes:
+      - ./frontend/src:/app/src
+      - /app/node_modules
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:8000/api
+    networks:
+      - finance-net
+
+volumes:
+  db_data:
+
+networks:
+  finance-net:
